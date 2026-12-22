@@ -10,13 +10,13 @@ import { md5String } from "../api-core/utils/hashlib";
 import { v4 } from 'uuid'
 
 const LOCAL_ENV: Partial<AppConfigOptions> = {
-    VIDEO_CDN_ALLOCATION: "*,CN,cos;*,HK,aliov;*,MO,aliov;*,TW,aliov;*,JP,alio1;*,KR,alio1;*,SG,cosov;*,VN,hw;*,*,aliov",
+    VIDEO_CDN_ALLOCATION: "*,CN,cos;*,*,cosov",
     ENABLE_COOKIE_WEB_CACHE: true,
     ENABLE_CACHE_DATA_VALIDATION: true,
     ENABLE_CACHE_LAYER_SYNC: true,
     ENABLE_RESPONSE_CACHING: false,
     ENABLE_CUSTOM_COOKIES: false,
-    SERVER_VERSION: "8.5.0-261112-esa",
+    SERVER_VERSION: "8.5.4-261222-esa",
     CACHE_DATA_VERSION: 7,
 }
 
