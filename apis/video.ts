@@ -157,7 +157,10 @@ export class VideoAPI extends RouteHandler {
                         return ctx.jsonResp<BiliTypes.RES.Video.Video>("Success", 200, result)
                     case "video":
                     default:
-                        return ctx.redirect(result.play.url, 302)
+                        const redirectTo = result.play.url
+                        return ctx.html(redirectTo,302,{
+                            Location:redirectTo
+                        })
                     case 'url':
                         const url = result.play.url
                         return ctx.text(url, 200)
