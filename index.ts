@@ -18,7 +18,7 @@ import z from "zod";
 import { RouteHandler } from "./apis/api";
 import { BiliAntiBotException } from "./shared/excption";
 
-export const API_VERSION = "8.5.1"
+export const API_VERSION = "8.5.4"
 
 const DEFAULT_HEADERS: Record<string, string> = {
     'Access-Control-Allow-Origin': '*',

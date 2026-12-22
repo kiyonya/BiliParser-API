@@ -84,9 +84,9 @@ export namespace BiliTypes {
                 backupUrl: string[]
                 quality: number,
             }
-
-            export interface Video extends VideoInfo {
-                play: PlayURL | PlayDash
+            
+            export interface Video<PlayType =  PlayURL | PlayDash> extends VideoInfo {
+                play: PlayType
             }
         }
 

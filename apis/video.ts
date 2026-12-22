@@ -157,10 +157,7 @@ export class VideoAPI extends RouteHandler {
                         return ctx.jsonResp<BiliTypes.RES.Video.Video>("Success", 200, result)
                     case "video":
                     default:
-                        const redirectTo = result.play.url
-                        return ctx.html(redirectTo, 302, {
-                            Location: redirectTo
-                        })
+                        return this.createVideoRedirectResponse(ctx, result as BiliTypes.RES.Video.Video<BiliTypes.RES.Video.PlayURL>)
                     case 'url':
                         const url = result.play.url
                         return ctx.text(url, 200)
@@ -168,4 +165,39 @@ export class VideoAPI extends RouteHandler {
             }
         }
     }
+
+    private createVideoRedirectResponse(ctx: AppContext, video: BiliTypes.RES.Video.Video<BiliTypes.RES.Video.PlayURL>): Response {
+        const target = video.play.url
+        const reqUa = ctx.req.header("User-Agent")
+        if (reqUa && reqUa.toLowerCase().indexOf("discordbot") >= 0) {
+            //discord
+            const title = video.title
+            const cover = video.pic.replace("http://","https://")
+            const desc = video.desc.length > 300 ? video.desc.slice(0,300) + "..." : video.desc
+            const html = `
+                <!DOCTYPE html>
+                <html lang="en">
+                <head>
+                <title>${title}</title>
+                <meta name="referrer" content="no-referrer">
+                <meta content="BiliParser API - Nekocha" property="og:site_name" />
+                <meta content="zh_CN" property="og:locale" />
+                <meta property="og:type" content="video.other" />
+                <meta content="${title}" property="og:title" />
+                <meta content="${desc}" property="og:description" />
+                <meta content="${cover}" property="og:image" />
+                <meta content="${title}" property="og:image:alt" />
+                <meta property="og:image:width" content="1200" />
+                <meta property="og:image:height" content="630" />
+                <meta name="twitter:card" content="summary_large_image">
+                </head>
+                <body></body>
+                </html>`
+            return ctx.html(html, 200)
+        }
+        return ctx.html(target, 302, {
+            Location: target
+        })
+    }
+
 }
