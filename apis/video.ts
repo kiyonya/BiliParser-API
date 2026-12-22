@@ -158,8 +158,8 @@ export class VideoAPI extends RouteHandler {
                     case "video":
                     default:
                         const redirectTo = result.play.url
-                        return ctx.html(redirectTo,302,{
-                            Location:redirectTo
+                        return ctx.html(redirectTo, 302, {
+                            Location: redirectTo
                         })
                     case 'url':
                         const url = result.play.url

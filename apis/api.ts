@@ -4,6 +4,7 @@ import { BiliTypes } from "../types/bili";
 import SharedData from "../shared/data";
 import z from "zod";
 import { AppHeaders } from "../shared/headers";
+import { BiliAntiBotException, VideoNotFoundException } from "../shared/excption";
 
 export class BadRequestError extends Error {
     constructor(message?: string) {
@@ -21,6 +22,12 @@ export abstract class RouteHandler {
         } catch (error) {
             if (error instanceof BadRequestError) {
                 return ctx.jsonResp(error.message, 400, null);
+            }
+            else if(error instanceof VideoNotFoundException){
+                return ctx.jsonResp(error.message,404,null)
+            }
+            else if(error instanceof BiliAntiBotException){
+                return ctx.jsonResp(error.message ?? "request denied by bilibili duel to ant bot",500,null)
             }
             return ctx.jsonResp((error as Error)?.message, 500, null);
         }

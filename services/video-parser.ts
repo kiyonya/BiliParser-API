@@ -1,6 +1,7 @@
 import { BiliTypes } from "../types/bili"
 import SharedData from "../shared/data"
 import Parser from "./parser";
+import { VideoNotFoundException } from "../shared/excption";
 
 export interface GetPlayURLTaskReturns {
     url: string, quality: number, platform: BiliTypes.BVideoPlatform
@@ -14,6 +15,7 @@ export default class BiliVideoParser extends Parser {
     }
 
     public async getVideoInfo(videoId: BiliTypes.BVideoId): Promise<BiliTypes.RES.Video.VideoInfo> {
+        const isVideoNotFound = [false, false]
         const cookie = await this.BCrypto.getBiliCookie();
         const videoViewInfoURL = new URL(SharedData.BILI_VIDEO_VIEW_API)
 
@@ -30,39 +32,45 @@ export default class BiliVideoParser extends Parser {
                 'cookie': cookie
             }
         })
-        const videoViewData = await videoViewReq.json() as BiliTypes.BAPI.BiliVideoViewInfo
-        if (videoViewData.code === 0) {
-            const headData = videoViewData.data
-            const duration = headData.duration
-            const bvid = videoViewData.data.bvid || null
-            const aid = headData.aid > 0 ? headData.aid : null
-            const cid = headData.cid
-            const cover = headData.pic || ""
-            const title = headData.title || ""
-            const desc = headData.desc || ""
-            const owner = headData.owner || { mid: 0, name: "", face: "" }
-            const parts: BiliTypes.RES.Video.VideoPart[] = (headData.pages || []).map(i => ({
-                partTitle: i.part,
-                page: i.page,
-                firstFrame: i.first_frame || cover,
-                duration: i.duration,
-                cid: i.cid,
-                ctime: i.ctime
-            }))
-            const info: BiliTypes.RES.Video.VideoInfo = {
-                bvid: bvid,
-                aid: aid,
-                cid: cid,
-                pic: cover,
-                duration: duration,
-                title: title,
-                desc: desc,
-                owner: owner,
-                info_source: 'view',
-                infoSource: 'view',
-                parts: parts,
+
+        if (videoViewReq.status === 200) {
+            const videoViewData = await videoViewReq.json() as BiliTypes.BAPI.BiliVideoViewInfo
+            if (videoViewData.code === -404 || videoViewData.code === 62002) {
+                isVideoNotFound[0] = true
             }
-            return info
+            else if (videoViewData.code === 0) {
+                const headData = videoViewData.data
+                const duration = headData.duration
+                const bvid = videoViewData.data.bvid || null
+                const aid = headData.aid > 0 ? headData.aid : null
+                const cid = headData.cid
+                const cover = headData.pic || ""
+                const title = headData.title || ""
+                const desc = headData.desc || ""
+                const owner = headData.owner || { mid: 0, name: "", face: "" }
+                const parts: BiliTypes.RES.Video.VideoPart[] = (headData.pages || []).map(i => ({
+                    partTitle: i.part,
+                    page: i.page,
+                    firstFrame: i.first_frame || cover,
+                    duration: i.duration,
+                    cid: i.cid,
+                    ctime: i.ctime
+                }))
+                const info: BiliTypes.RES.Video.VideoInfo = {
+                    bvid: bvid,
+                    aid: aid,
+                    cid: cid,
+                    pic: cover,
+                    duration: duration,
+                    title: title,
+                    desc: desc,
+                    owner: owner,
+                    info_source: 'view',
+                    infoSource: 'view',
+                    parts: parts,
+                }
+                return info
+            }
         }
 
         const videoCidURL = new URL(SharedData.BILI_CID_BACKUP_API)
@@ -79,45 +87,55 @@ export default class BiliVideoParser extends Parser {
                 'Referer': SharedData.BILI_REFERER, 'Cookie': cookie
             })
         })
-        const videoCidData = await videoCidReq.json() as BiliTypes.BAPI.BiliVideoCidInfo
-        if (videoCidData.code === 0 && videoCidData.data.length && videoCidData.data[0]) {
 
-            const pageData = videoCidData.data[0]
-            if (!pageData) {
-                throw new Error(`cannot get page data`)
+        if (videoCidReq.status === 200) {
+            const videoCidData = await videoCidReq.json() as BiliTypes.BAPI.BiliVideoCidInfo
+            if (videoCidData.code === -404) {
+                isVideoNotFound[1] = true
             }
-            const cid = pageData.cid as number
-            const duration = pageData.duration as number
-            const bvid = videoId.type === 'bvid' ? videoId.id : null
-            const aid = null
-            const cover = pageData.first_frame || ""
-            const title = pageData.part || ""
-            const desc = ""
-            const owner = { mid: 0, name: "", face: "" }
-            const parts: BiliTypes.RES.Video.VideoPart[] = (videoCidData.data || []).map((i) => ({
-                partTitle: i.part,
-                page: i.page,
-                firstFrame: i.first_frame || cover,
-                duration: i.duration,
-                cid: i.cid,
-                ctime: i.ctime
-            }))
-            const info: BiliTypes.RES.Video.VideoInfo = {
-                bvid: bvid,
-                aid: aid,
-                cid: cid,
-                pic: cover,
-                duration: duration,
-                title: title,
-                desc: desc,
-                owner: owner,
-                info_source: 'fallback',
-                infoSource: 'fallback',
-                parts: parts
+            else if (videoCidData.code === 0 && videoCidData.data.length && videoCidData.data[0]) {
+
+                const pageData = videoCidData.data[0]
+                if (!pageData) {
+                    throw new Error(`cannot get page data`)
+                }
+                const cid = pageData.cid as number
+                const duration = pageData.duration as number
+                const bvid = videoId.type === 'bvid' ? videoId.id : null
+                const aid = null
+                const cover = pageData.first_frame || ""
+                const title = pageData.part || ""
+                const desc = ""
+                const owner = { mid: 0, name: "", face: "" }
+                const parts: BiliTypes.RES.Video.VideoPart[] = (videoCidData.data || []).map((i) => ({
+                    partTitle: i.part,
+                    page: i.page,
+                    firstFrame: i.first_frame || cover,
+                    duration: i.duration,
+                    cid: i.cid,
+                    ctime: i.ctime
+                }))
+                const info: BiliTypes.RES.Video.VideoInfo = {
+                    bvid: bvid,
+                    aid: aid,
+                    cid: cid,
+                    pic: cover,
+                    duration: duration,
+                    title: title,
+                    desc: desc,
+                    owner: owner,
+                    info_source: 'fallback',
+                    infoSource: 'fallback',
+                    parts: parts
+                }
+                return info
             }
-            return info
         }
 
+        console.log(isVideoNotFound)
+        if (isVideoNotFound.every(i=>i)) {
+            throw new VideoNotFoundException(`video not found, ${videoId.type},${videoId.id}`)
+        }
         throw new Error("cannot get bili video info")
     }
 

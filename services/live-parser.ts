@@ -9,7 +9,7 @@ export default class BiliLiveParser extends Parser {
         const liveInfoUrl = new URL(SharedData.BILI_LIVE_INFO_API)
         liveInfoUrl.searchParams.append('room_id', String(roomId))
         const liveInfoReq = await this.ctx.appFetch(liveInfoUrl, {
-            headers: { 'User-Agent': SharedData.MOBILE_UA, 'Referer':SharedData.BILI_LIVE_REFERER, 'Cookie': cookie }
+            headers: { 'User-Agent': SharedData.MOBILE_UA, 'Referer': SharedData.BILI_LIVE_REFERER, 'Cookie': cookie }
         })
         const liveInfoData = await liveInfoReq.json() as BiliTypes.BAPI.BiliLiveInfo
         // 拿到真实的id 因为有些主播的房间号有别名(short_id)
@@ -19,7 +19,7 @@ export default class BiliLiveParser extends Parser {
         const data = liveInfoData.data
         const { title, uid, room_id, short_id, attention, online, description, area_id, area_name, background, user_cover, keyframe, live_time, live_status } = data
         const result: BiliTypes.RES.Live.LiveInfo = {
-            title, uid:+uid, roomId: room_id, shortId: short_id, attention, online, description, areaId: area_id, areaName: area_name, background, cover: user_cover, keyframe, liveTime: live_time, isLiving: live_status === 1
+            title, uid: +uid, roomId: room_id, shortId: short_id, attention, online, description, areaId: area_id, areaName: area_name, background, cover: user_cover, keyframe, liveTime: live_time, isLiving: live_status === 1
         }
         return result
     }

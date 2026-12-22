@@ -16,6 +16,7 @@ import { AppConfig } from "./utils/app-config";
 import { AppCache, AppCacheKey, AppCacheLayer } from "./utils/app-cache";
 import z from "zod";
 import { RouteHandler } from "./apis/api";
+import { BiliAntiBotException } from "./shared/excption";
 
 export const API_VERSION = "8.5.1"
 
@@ -28,7 +29,7 @@ const DEFAULT_HEADERS: Record<string, string> = {
 }
 
 export type AppMiddlewareFunction = (ctx: AppContext, next: Next) => Promise<void> | void
-export type RequestResult = { success: true, response: Response } | { success: false, error: Error }
+export type RequestResult = { successGetResponse: true, response: Response } | { successGetResponse: false, error: Error }
 
 export function toHono<T extends RouteHandler>(api: new (...args: any[]) => T, ...args: any[]): Handler {
     const honoHandler: Handler = async (c, _next) => {
@@ -187,7 +188,7 @@ export function createServer(createServerOptions: createAppOptions = {}) {
     return createApp(createServerOptions)
 }
 
-export function createAppFetch(ctx: AppContext, fetchImplement: typeof fetch = fetch): AppFetch {
+export function createAppFetch(ctx: AppContext, fetchImplement: typeof fetch = fetch,stopWhenAntiBot = true): AppFetch {
     const config = ctx.config
     function appFetch(request: Request, options?: FetchOptions): Promise<Response>
     function appFetch(url: string | URL, init?: RequestInit, options?: FetchOptions): Promise<Response>
@@ -233,13 +234,13 @@ export function createAppFetch(ctx: AppContext, fetchImplement: typeof fetch = f
                     ...init,
                     signal: signal
                 })
-                return { success: true, response: response }
+                return { successGetResponse: true, response: response }
             } catch (error) {
                 if (error instanceof Error) {
-                    return { success: false, error: error }
+                    return { successGetResponse: false, error: error }
                 }
                 return {
-                    success: false, error: new Error(error ? String(error) : 'request failed')
+                    successGetResponse: false, error: new Error(error ? String(error) : 'request failed')
                 }
             }
         }
@@ -248,8 +249,12 @@ export function createAppFetch(ctx: AppContext, fetchImplement: typeof fetch = f
         let delay = initialDelay
         for (let attempt = 1; attempt <= retries; attempt++) {
             const result = await makeRequest()
-            if (result.success) {
+            if (result.successGetResponse) {
                 const response = result.response
+                //出现412说明触发b站风控，抛出异常终止请求
+                if(stopWhenAntiBot && response.status === 412){
+                    throw new BiliAntiBotException()
+                }
                 const isResponseNeedRetry = retryCondition(response)
                 if (!isResponseNeedRetry) {
                     return response
