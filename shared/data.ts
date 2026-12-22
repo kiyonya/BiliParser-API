@@ -37,8 +37,8 @@ export default abstract class SharedData {
     public static readonly BILI_WEB_TICKET_API = "https://api.bilibili.com/bapis/bilibili.api.ticket.v1.Ticket/GenWebTicket"
     public static readonly BILI_WEB_NAV = "https://api.bilibili.com/x/web-interface/nav"
     public static readonly BILI_MIXIN_KEY_ENC = [46, 47, 18, 2, 53, 8, 23, 32, 15, 50, 10, 31, 58, 3, 45, 35, 27, 43, 5, 49, 33, 9, 42, 19, 29, 28, 14, 39, 12, 38, 41, 13, 37, 48, 7, 16, 24, 55, 40, 61, 26, 17, 0, 1, 60, 51, 30, 4, 22, 25, 54, 21, 56, 59, 6, 63, 57, 62, 11, 36, 20, 34, 44, 52]
-    public static readonly BVID_REG = /(BV[a-zA-Z0-9]{10})/
-    public static readonly AVID_REG = /(?:av)?(\d+)/i;
+    public static readonly BVID_REG = /\b(BV[a-zA-Z0-9]{10})\b/;
+    public static readonly AVID_REG = /\b(?:av)?(\d+)\b/i;
     public static readonly HEXCHAR = '0123456789ABCDEF';
     public static get BILI_DEFAULT_BUVID3() {
         let hex = '';

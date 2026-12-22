@@ -122,7 +122,7 @@ export abstract class RouteHandler {
         resolveBvid: (i: string): string | null => {
             i = i.trim()
             const bvLike = i.match(SharedData.BVID_REG)?.[1]?.trim()
-            if (bvLike && bvLike.startsWith("BV")) { return bvLike }
+            if (bvLike && bvLike.startsWith("BV") && bvLike.length == 12) { return bvLike }
             return null
         },
         resolveAvid: (i: string): number | null => {
