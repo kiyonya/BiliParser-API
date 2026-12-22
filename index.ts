@@ -17,12 +17,11 @@ import { AppCache, AppCacheKey, AppCacheLayer } from "./utils/app-cache";
 import z from "zod";
 import { RouteHandler } from "./apis/api";
 
-export const API_VERSION = "8.5.0"
+export const API_VERSION = "8.5.1"
 
 const DEFAULT_HEADERS: Record<string, string> = {
     'Access-Control-Allow-Origin': '*',
     'Access-Control-Allow-Methods': 'GET, POST, OPTIONS, PUT, DELETE, HEAD',
-    'Referrer-Policy': "strict-origin-when-cross-origin",
     "Access-Control-Allow-Credentials": 'true',
     'X-Nekocha': "isn't nekocha cute??",
     'X-API-Version': API_VERSION
