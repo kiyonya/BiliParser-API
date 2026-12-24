@@ -1,12 +1,33 @@
 
 import { Hono } from "hono";
-import { createServer } from "../api-core";
+import { createApp } from "../api-core";
 import http from 'http'
 import { getRequestListener } from "@hono/node-server";
 import { AppConfig } from '../api-core/utils/app-config';
 import { LRUCache } from "lru-cache/raw";
 import { AppCache } from "../api-core/utils/app-cache";
 import { AppConfigOptions, CacheWarp } from "../api-core/types/app";
+import { AppHeaders } from "../api-core/shared/headers";
+
+const lru = new LRUCache<string, CacheWarp>({
+    max: 200
+})
+const lruCacheLayer = AppCache.createLayer({
+    layerType: "any",
+    layerName: "lru",
+    getter: (_ctx, key) => {
+        const cacheWarp = lru.get(key)
+        if (cacheWarp) { return cacheWarp }
+    },
+    setter: (_ctx, key, data) => {
+        lru.set(key, data, {
+            ttl: Math.floor(data.cacheTtl * 1000)
+        })
+    },
+    deleter: (_ctx, key) => {
+        lru.delete(key)
+    }
+})
 
 export async function startServer(port: number = 8080) {
     const config = new AppConfig<AppConfigOptions>({
@@ -15,38 +36,31 @@ export async function startServer(port: number = 8080) {
         ENABLE_COOKIE_WEB_CACHE: true,
         ENABLE_CACHE_DATA_VALIDATION: true,
         ENABLE_CUSTOM_COOKIES: false,
-        VIDEO_CDN_ALLOCATION: "*,*,cos"
+        VIDEO_CDN_ALLOCATION: "*,*,cos",
+        SERVER_VERSION: "8.5.5-261222-us-west",
+        CACHE_DATA_VERSION: 7,
     })
-    const lru = new LRUCache<string, CacheWarp>({
-        max: 200
-    })
-    const lruCacheLayer = AppCache.createLayer({
-        layerType: "any",
-        layerName: "cache-lru",
-        getter: (_ctx, key) => {
-            const cacheWarp = lru.get(key)
-            if (cacheWarp) { return cacheWarp }
-        },
-        setter: (_ctx, key, data) => {
-            const expirationAt = data.expirationAt
-            const now = Math.floor(Date.now() / 1000)
-            const ttl = Math.max(0, (expirationAt - now) * 1000)
-            lru.set(key, data, {
-                ttl: ttl
-            })
-        },
-        deleter: (_ctx, key) => {
-            lru.delete(key)
-        }
-    })
-    const app: Hono = createServer(
+
+    const app: Hono = createApp(
         {
             config: config,
-            appCacheLayers: [lruCacheLayer],
+            appCacheLayerFactory: () => [lruCacheLayer],
             fetchFactory: () => fetch,
-            onResponseCache: (_ctx, response, age) => {
-                response.headers.set(`Cache-Control`, `public, max-age=0, s-maxage=${age}`)
-            }
+            middlewares: [
+                async (ctx, next) => {
+                    const requestStart = Date.now()
+                    await next()
+                    const requestEnd = Date.now()
+                    const duration = Math.max(0, requestEnd - requestStart)
+                    const serverVersion = ctx.config.SERVER_VERSION
+                    const cacheVersion = ctx.config.CACHE_DATA_VERSION
+                    const serverStatusHash = ctx.config.SERVER_STATUS_HASH
+                    ctx.header(AppHeaders.SERVER_VERSION, String(serverVersion))
+                    ctx.header(AppHeaders.CACHE_VERSION, String(cacheVersion))
+                    ctx.header(AppHeaders.SERVER_STATUS_HASH, String(serverStatusHash))
+                    ctx.header(AppHeaders.REQUEST_DURATION, String(duration))
+                }
+            ]
         }
     )
     const listener = getRequestListener(app.fetch);
