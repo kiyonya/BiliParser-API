@@ -36,8 +36,8 @@ export abstract class RouteHandler {
     public static readonly utils = {
         matchCDNAllocation: (allocations: CDNAllocation[], appLocation?: AppLocation): CDNAllocation | undefined => {
             return allocations.find(allocation =>
-                (allocation.continent === '*' || appLocation?.continent === allocation.continent) &&
-                (allocation.area === '*' || appLocation?.country === allocation.area)
+                (allocation.continent === '*' || appLocation?.continent?.toLowerCase() === allocation.continent?.toLowerCase()) &&
+                (allocation.area === '*' || appLocation?.country?.toLowerCase() === allocation.area?.toLowerCase())
             )
         },
         isCNArea: (appLocation?: AppLocation) => {
