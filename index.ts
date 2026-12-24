@@ -25,7 +25,8 @@ const DEFAULT_HEADERS: Record<string, string> = {
     'Access-Control-Allow-Methods': 'GET, POST, OPTIONS, PUT, DELETE, HEAD',
     "Access-Control-Allow-Credentials": 'true',
     'X-Nekocha': "isn't nekocha cute??",
-    'X-API-Version': API_VERSION
+    'X-API-Version': API_VERSION,
+    'Cache-Control':"no-cache, no-store, must-revalidate"
 }
 
 export type AppMiddlewareFunction = (ctx: AppContext, next: Next) => Promise<void> | void
@@ -154,11 +155,8 @@ export function createApp(createAppOptions: createAppOptions = {}) {
         const cache = (ctx as unknown as AppContext).appCache
         if (cache) {
             for (const [k, v] of Object.entries(cache.cacheHeaders)) {
-                ctx.res.headers.set(k, v)
+                ctx.header(k, v)
             }
-        }
-        if (!ctx.res.headers.has("cache-control")) {
-            ctx.res.headers.set('cache-control', 'no-store, no-cache')
         }
     })
 

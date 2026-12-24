@@ -20,5 +20,6 @@ export enum AppHeaders {
     CDN_ALLOCATION = "X-CDN-Allocation",
     CDN_BILI_CDN = 'X-Bili-CDN',
     CDN_BILI_ORIGIN_CDN = 'X-Bili-Origin-CDN',
-    MIN_EXPIRATION_TIME = 'X-Min-Expiration'
+    MIN_EXPIRATION_TIME = 'X-Min-Expiration',
+    REQUEST_DURATION = 'X-Request-Duration'
 }
