@@ -12,7 +12,7 @@ import { AppConfigOptions, AppContext, CacheWarp } from "../api-core/types/app";
 import { AppHeaders } from "../api-core/shared/headers";
 
 enum CustomHeader {
-    CF_COLO = "Cf-Colo"
+    CF_COLO = "Cf-Colo",
 }
 
 export async function startServer(port: number = 8080) {
@@ -65,9 +65,7 @@ export async function startServer(port: number = 8080) {
                     const cfIpCountry = req.header("cf-ipcountry")
                     if (cfIpCountry && cfRay) {
                         const cfColo = cfRay.split("-")[1]
-                        if (cfColo) {
-                            ctx.header(CustomHeader.CF_COLO, cfColo.toUpperCase())
-                        }
+                        ctx.header(CustomHeader.CF_COLO,`${cfIpCountry},${cfColo}`)
                         ctx.appLocation = {
                             colo: cfColo,
                             continent: undefined,
