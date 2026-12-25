@@ -195,9 +195,6 @@ export class VideoAPI extends RouteHandler {
                 </html>`
             return ctx.html(html, 200)
         }
-        return ctx.html(target, 302, {
-            Location: target
-        })
+        return ctx.redirect(target,302)
     }
-
 }
