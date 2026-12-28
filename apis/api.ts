@@ -23,11 +23,11 @@ export abstract class RouteHandler {
             if (error instanceof BadRequestError) {
                 return ctx.jsonResp(error.message, 400, null);
             }
-            else if(error instanceof VideoNotFoundException){
-                return ctx.jsonResp(error.message,404,null)
+            else if (error instanceof VideoNotFoundException) {
+                return ctx.jsonResp(error.message, 404, null)
             }
-            else if(error instanceof BiliAntiBotException){
-                return ctx.jsonResp(error.message ?? "request denied by bilibili duel to ant bot",500,null)
+            else if (error instanceof BiliAntiBotException) {
+                return ctx.jsonResp(error.message ?? "request denied by bilibili duel to ant bot", 500, null)
             }
             return ctx.jsonResp((error as Error)?.message, 500, null);
         }
@@ -45,9 +45,9 @@ export abstract class RouteHandler {
             return appLocation.country === 'CN'
         },
         switchVideoCDN: (ctx: AppContext, url: string, cdn?: string, customAllocation?: string) => {
-            let cdnHostname: string | undefined = undefined
+            let cdnHost: string | undefined = undefined
             if (cdn && ctx.config.VIDEO_CDN[cdn]) {
-                cdnHostname = ctx.config.VIDEO_CDN[cdn]
+                cdnHost = ctx.config.VIDEO_CDN[cdn]
             }
             else {
                 let allocation = ctx.config.VIDEO_CDN_ALLOCATION
@@ -59,19 +59,29 @@ export abstract class RouteHandler {
                 const match = this.utils.matchCDNAllocation(allocation, ctx.appLocation)
                 if (match) {
                     const cdnName = match.cdn as string
-                    cdnHostname = ctx.config.VIDEO_CDN[cdnName]
+                    cdnHost = ctx.config.VIDEO_CDN[cdnName]
                     ctx.header(AppHeaders.CDN_ALLOCATION, `${match.continent},${match.area},${cdnName}`.toLowerCase())
                 }
             }
-            if (cdnHostname) {
-                const replaceUrl = new URL(url)
-                const originHostname = replaceUrl.hostname
-                replaceUrl.hostname = cdnHostname
-                url = replaceUrl.toString()
-                ctx.header(AppHeaders.CDN_BILI_CDN, cdnHostname)
-                ctx.header(AppHeaders.CDN_BILI_ORIGIN_CDN, originHostname)
+            if (cdnHost) {
+                const trimCdnPath = (input: string): string | null => {
+                    const index = input.indexOf('upgcxcode');
+                    if (index === -1) return null;
+                    const start = index > 0 && input[index - 1] === '/' ? index - 1 : index;
+                    return input.slice(start).startsWith('/') ? input.slice(start) : '/' + input.slice(start);
+                };
+                const rawUrl = new URL(url);
+                const trimmed = trimCdnPath(rawUrl.href);
+                if (!trimmed) {
+                    return url;
+                }
+                const host = cdnHost.replace(/\/+$/, '');
+                const replacedUrl = new URL(`${rawUrl.protocol}//${host}${trimmed}`);
+                ctx.header(AppHeaders.CDN_BILI_CDN, host);
+                ctx.header(AppHeaders.CDN_BILI_ORIGIN_CDN, rawUrl.host);
+                return replacedUrl.href;
             }
-            return url
+            return url;
         },
         switchDashCDN: (ctx: AppContext, dash: BiliTypes.RES.Video.PlayDash['dash'], cdn?: string, customAllocation?: string) => {
             const replaceHost = <T extends BiliTypes.RES.Video.AudioDashItem | BiliTypes.RES.Video.VideoDashItem>(dashItem: T) => {
